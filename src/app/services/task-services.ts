@@ -1,5 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 
 export interface taskItem {
   id: number;
@@ -7,6 +8,14 @@ export interface taskItem {
   description: string;
   completed: boolean;
   createdAt: Date;
+  userId: number;
+}
+
+export interface userAccount{
+  id : number;
+  name : string;
+  email : string;
+  password ?: string;
 }
 
 @Injectable({
@@ -15,52 +24,118 @@ export interface taskItem {
 export class TaskServices {
 
   private http = inject(HttpClient);
+  private router = inject(Router);
   private apiUrl = 'https://jsonplaceholder.typicode.com/todos';
 
   // يبدأ السجنال فارغاً تماماً وينتظر تحديد مصدر البيانات الأصح
   private taskList = signal<taskItem[]>([]);
+  currentUser = signal<userAccount | null>(null);
+  private userDirectory = signal<userAccount[]>([]);
 
 constructor() {
-   // 👈 جلب البيانات فوراً عند إنشاء الخدمة
-   const savedData = localStorage.getItem('saveTasks');
-    if (savedData) {
-      const parsedTasks: taskItem[] = JSON.parse(savedData);
-      if (parsedTasks && parsedTasks.length > 0) {
-        this.taskList.set(parsedTasks);
-         // نعم عثرنا على بيانات مخزنة ومعدلة
-      }
-    }
-}
 
-  // دالة قراءة مستقلة ونظيفة
-/*
-private readFromLocalStorage(): boolean {
-    const savedData = localStorage.getItem('saveTasks');
-    if (savedData) {
-      const parsedTasks: taskItem[] = JSON.parse(savedData);
-      if (parsedTasks && parsedTasks.length > 0) {
-        this.taskList.set(parsedTasks);
-        return true; // نعم عثرنا على بيانات مخزنة ومعدلة
-      }
-    }
-    return false; // الذاكرة فارغة تماماً
+  const directory = localStorage.getItem('appUserDirectory');
+  if (directory) {
+    this.userDirectory.set(JSON.parse(directory));
   }
-*/
+  const savedUser = localStorage.getItem('activeUser');
+  if (savedUser){
+    const userObj = JSON.parse(savedUser);
+    this.currentUser.set(userObj);
+    this.readFromLocalStorage(userObj.id);
+  }
+   // 👈 جلب البيانات فوراً عند إنشاء الخدمة
+
+  }
+
+  private readFromLocalStorage(userId: number): boolean {
+    const savedData = localStorage.getItem(`saveTasks_user_${userId}`);
+    if (savedData) {
+      this.taskList.set(JSON.parse(savedData));
+      return true;
+    }
+    this.taskList.set([]); // إذا كان مستخدم جديد، تبدأ لوحته فارغة ونظيفة
+    return false;
+  }
+
+  registerNewUser(accountData:Omit<userAccount,'id'>):boolean{
+    const emailExists = this.userDirectory().some(user => user.email === accountData.email);
+    if(emailExists){
+      console.warn('⚠️ البريد الإلكتروني مستخدم مسبقاً، يرجى اختيار بريد آخر.');
+      return false;
+    }
+    const newUserId = Date.now();
+    const newAccount: userAccount = {
+      id: newUserId,
+      name: accountData.name,
+      email: accountData.email,
+      password: accountData.password
+    }
+
+    this.userDirectory.update(users => [...users, newAccount]);
+    localStorage.setItem('appUserDirectory', JSON.stringify(this.userDirectory()));
+    console.log('✅ تم إنشاء حساب جديد بنجاح:', newAccount);
+    return true;
+
+    // بعد إنشاء الحساب، يمكن تسجيل الدخول مباشرةً
+    this.loginUser(newAccount);
+  }
+
+  private authenticateUser(email:string , password:string):string | null{
+
+    const foundUser = this.userDirectory().find(user => user.email === email );
+
+    if(!foundUser)return '⚠️ البريد الإلكتروني غير مسجل لدينا، يرجى إنشاء حساب أولاً.';
+    if(foundUser.password !== password)return '⚠️ كلمة المرور غير صحيحة، يرجى المحاولة مجدداً.';
+
+    //login wait
+    this.loginUser(foundUser);
+    return null; // إذا كان كل شيء صحيح، لا توجد رسالة خطأ
+  }
+
+  private loginUser(user:Omit<userAccount, 'password'>){
+    const cleanUserSession =user;
+    this.currentUser.set(cleanUserSession);
+    localStorage.setItem('activeUser', JSON.stringify(cleanUserSession));
+    if(!this.readFromLocalStorage(user.id)){
+      this.loadTasksFromServer();
+  }
+  this.router.navigate(['/']);
+  
+  }
+
+  logoutUser(){
+    this.currentUser.set(null);
+    localStorage.removeItem('activeUser');
+    this.taskList.set([]);
+    this.router.navigate(['/auth']);
+  }
+
+
 
   // دالة الـ GET جلب البيانات من الإنترنت
   loadTasksFromServer() {
-    // 👈 التحقق الصارم: لو نجحت القراءة المحلية ووجدنا بيانات معدلة، اقفل بوابات الإنترنت فوراً لمنع الارتداد!
+    const user = this.currentUser();
+    if (!user){
+      console.warn('⚠️ لا يوجد مستخدم حالي، لا يمكن جلب المهام من السيرفر.');
+      return;
+    }
 
-
+    if (this.readFromLocalStorage(user.id)) {
+      console.log('✅ تم تحميل المهام من الذاكرة المحلية بنجاح.');
+      return;
+    }
+    const mockId = (user.id % 10) + 1;
     // إذا كانت هذه أول مرة يفتح فيها المستخدم الموقع والذاكرة فارغة، اذهب واجلب الـ 5 كروت
-    this.http.get<taskItem[]>(`${this.apiUrl}?_limit=5`).subscribe({
+    this.http.get<taskItem[]>(`${this.apiUrl}?userId=${mockId}`).subscribe({
       next: (data) => {
         const readyTasks = data.map(task => ({
           id: task.id,
           title: task.title,
           description: 'هذه المهمة تم سحبها حية وديناميكياً عبر شبكة الإنترنت من سيرفر خارجي! 🌐',
           completed: task.completed,
-          createdAt: new Date()
+          createdAt: new Date(),
+          userId: user.id
         }));
         this.taskList.set(readyTasks);
         this.saveTasksLocal();     // حفظهم فوراً في المتصفح ليكونوا خط الدفاع القادم
@@ -72,13 +147,11 @@ private readFromLocalStorage(): boolean {
 
   // دالة الـ POST لإرسال مهمة جديدة أونلاين
   createNewTaskOnServer(title: string, description: string) {
-    const rawPayload = {
-      title: title,
-      completed: false,
-      userId: 1
-    };
+    const user = this.currentUser();
+    if (!user) return;
+    
 
-    this.http.post<taskItem>(this.apiUrl, rawPayload).subscribe({
+    this.http.post<taskItem>(this.apiUrl, { title, completed: false, userId: user.id }).subscribe({
       next: (savedResponse) => {
         console.log('✨ تم حفظ المهمة على السيرفر أونلاين بنجاح:', savedResponse);
 
@@ -86,7 +159,8 @@ private readFromLocalStorage(): boolean {
           id:  Date.now(),
           title: savedResponse.title,
           description: description, // قراءة النص المحلي للاستمارة لملء الكارت
-          completed: savedResponse.completed,
+          completed: false,
+          userId: user.id,
           createdAt: new Date()
         };
 
