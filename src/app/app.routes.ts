@@ -9,6 +9,12 @@ export const routes: Routes = [
   ,
 
   {
+    path: 'auth',
+    loadComponent: () => import('../app/pages/auth/auth').then(m => m.Auth)
+  },
+  
+
+  {
     path : "add-task" ,
     loadComponent : () => import('../app/pages/task-form/task-form').then(c => c.TaskForm)
   }

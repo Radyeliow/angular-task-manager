@@ -81,7 +81,7 @@ constructor() {
     this.loginUser(newAccount);
   }
 
-  private authenticateUser(email:string , password:string):string | null{
+   authenticateUser(email:string , password:string):string | null{
 
     const foundUser = this.userDirectory().find(user => user.email === email );
 
@@ -93,7 +93,7 @@ constructor() {
     return null; // إذا كان كل شيء صحيح، لا توجد رسالة خطأ
   }
 
-  private loginUser(user:Omit<userAccount, 'password'>){
+   loginUser(user:Omit<userAccount, 'password'>){
     const cleanUserSession =user;
     this.currentUser.set(cleanUserSession);
     localStorage.setItem('activeUser', JSON.stringify(cleanUserSession));
@@ -101,7 +101,7 @@ constructor() {
       this.loadTasksFromServer();
   }
   this.router.navigate(['/']);
-  
+
   }
 
   logoutUser(){
@@ -149,7 +149,7 @@ constructor() {
   createNewTaskOnServer(title: string, description: string) {
     const user = this.currentUser();
     if (!user) return;
-    
+
 
     this.http.post<taskItem>(this.apiUrl, { title, completed: false, userId: user.id }).subscribe({
       next: (savedResponse) => {
@@ -191,7 +191,11 @@ constructor() {
   }
 
   private saveTasksLocal() {
-    localStorage.setItem('saveTasks', JSON.stringify(this.taskList()));
+    const user = this.currentUser();
+  if (user) {
+    // 👈 الحفظ برقم الـ ID الديناميكي لمنع تداخل الحسابات والمهام
+    localStorage.setItem(`saveTasks_user_${user.id}`, JSON.stringify(this.taskList()));
+  }
   }
 
   tasks = this.taskList.asReadonly();
