@@ -6,6 +6,10 @@
       <span class="logo-icon">🎯</span>
       <span class="logo-text">مخطط المهام</span>
     </div>
+    <!-- عرض اسم المستخدم المسجل -->
+  <span class="text-sm font-medium text-slate-600">
+    أهلاً، {{ taskServices.currentUser()?.name }}
+  </span>
 
     <!-- أزرار وروابط التنقل الذكية -->
     <div class="nav-links">
@@ -16,6 +20,11 @@
         ➕ إضافة مهمة
       </a>
     </div>
+
+    <button (click)="taskServices.logoutUser()"
+          class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold rounded-lg transition-colors">
+    تسجيل الخروج
+  </button>
 
   </div>
 </nav>

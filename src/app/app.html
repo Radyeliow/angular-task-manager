@@ -1,5 +1,9 @@
 <!-- 1. شريط التنقل العلوي المعزول وثابت في كل الصفحات -->
-<app-nav-bar></app-nav-bar>
+ @if(taskServices.currentUser())
+ {
+  <app-nav-bar></app-nav-bar>
+ }
+
 
 <!-- 2. المحتوى الرئيسي المتغير الذي تتبدل فيه الصفحات الثلاثة بناءً على الرابط -->
 <main class="main-layout">
