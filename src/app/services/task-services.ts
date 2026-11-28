@@ -75,10 +75,9 @@ constructor() {
     this.userDirectory.update(users => [...users, newAccount]);
     localStorage.setItem('appUserDirectory', JSON.stringify(this.userDirectory()));
     console.log('✅ تم إنشاء حساب جديد بنجاح:', newAccount);
-    return true;
-
-    // بعد إنشاء الحساب، يمكن تسجيل الدخول مباشرةً
+   // بعد إنشاء الحساب، يمكن تسجيل الدخول مباشرةً
     this.loginUser(newAccount);
+    return true;
   }
 
    authenticateUser(email:string , password:string):string | null{
