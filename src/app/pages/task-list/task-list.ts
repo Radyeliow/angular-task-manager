@@ -11,35 +11,54 @@ import { RouterLink } from '@angular/router';
 })
 export class TaskList implements OnInit {
 
-  taskservices = inject(TaskServices);
-  filter = signal<'all' | 'completed' | 'active'>('all');
+  taskService = inject(TaskServices);
 
-  filtertasks = computed(() => {
-    switch (this.filter()) {
-      case 'all':
-        return this.taskservices.tasks();
-      case 'completed':
-        return this.taskservices.completedtasks();
-      case 'active':
-        return this.taskservices.activetasks();
-    }
+  // 1. سجنال لتخزين نص البحث المكتوب
+  searchQuery = signal<string>('');
+
+  filterStatus = signal<'all' | 'completed' | 'active'>('all');
+
+  filteredTasks = computed(() => {
+    const query = this.searchQuery().toLowerCase().trim();
+
+    const status = this.filterStatus();
+
+    const allTasks = this.taskService.tasks();
+
+    return allTasks.filter(task =>{
+      const matchesQurey = !query ||
+      task.title.toLowerCase().includes(query) ||
+      (task.description && task.description.toLowerCase().includes(query));
+
+      const matchesStatus = status === 'all' ||
+      (status === 'completed' && task.completed) ||
+      (status === 'active' && !task.completed);
+
+      return matchesQurey && matchesStatus;
+
+    })
   });
 
+  onSearch(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.searchQuery.set(input.value);
+  }
+
   getTask(filter: 'all' | 'completed' | 'active') {
-    this.filter.set(filter);
+    this.filterStatus.set(filter);
   }
 
   deleteTask(id: number) {
-    this.taskservices.deleteTask(id);
+    this.taskService.deleteTask(id);
   }
 
   ngOnInit(): void {
     // 👈 تشغيل محرك جلب وتحديث البيانات المركزي فوراً عند فتح التطبيق
-    this.taskservices.tasks();
+    this.taskService.tasks();
   }
 
   progressPercentage = computed(() => {
-    const allTasks = this.taskservices.tasks();
+    const allTasks = this.taskService.tasks();
     const total = allTasks.length;
     if (total === 0) return 0;
     const completedCount = allTasks.filter(t => t.completed).length;

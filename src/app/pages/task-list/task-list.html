@@ -1,54 +1,97 @@
 <div class="max-w-5xl w-full mx-auto p-4" dir="rtl">
 
-
+  <!-- بطاقة نسبة الإنجاز -->
   <div class="bg-white border border-gray-200 rounded-2xl p-5 mb-6 shadow-sm">
 
     <div class="flex justify-between items-center mb-3 font-bold text-slate-700 text-sm md:text-base">
       <span>نسبة إنجاز مهامك اليوم 🎯</span>
-      <span class="text-emerald-500 text-lg">{{progressPercentage()}}%</span>
+      <span class="text-emerald-500 text-lg">{{ progressPercentage() }}%</span>
     </div>
     <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
       <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500 ease-out"
-       [style.width.%]="progressPercentage()"></div>
+           [style.width.%]="progressPercentage()"></div>
     </div>
   </div>
 
-  <h2 class="text-2xl font-extrabold text-slate-800 mb-6 pb-2 border-b-2 border-blue-500"
-  text-2xl font-extrabold text-slate-800 mb-6 pb-2 border-b-2 border-blue-500>قائمة المهام اليومية 📋</h2>
-  <div class="flex items-center gap-3 mb-8 p-1.5 bg-slate-100 rounded-xl max-w-max"
-   style="margin-bottom: 20px; display: flex; gap: 10px;">
-    <button (click)="getTask('all')"
-            [class]="filter() === 'all' ? 'bg-blue-600 text-white shadow-sm'
-            : 'text-slate-600 hover:bg-slate-200'"
-            class="px-5 py-2 text-sm font-bold rounded-lg transition-all duration-200">الكل</button>
-    <button (click)="getTask('completed')"
-            [class]="filter() === 'completed' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'"
-            class="px-5 py-2 text-sm font-bold rounded-lg transition-all duration-200">المكتملة</button>
-    <button (click)="getTask('active')"
-            [class]="filter() === 'active' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'"
-            class="px-5 py-2 text-sm font-bold rounded-lg transition-all duration-200">النشطة</button>
+  <!-- عنوان القائمة -->
+  <h2 class="text-2xl font-extrabold text-slate-800 mb-6 pb-2 border-b-2 border-blue-500">
+    قائمة المهام اليومية 📋
+  </h2>
+
+  <!-- شريط البحث الفوري + أزرار الفلترة المدمجة -->
+  <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
+
+    <!-- مربع البحث النصي بأيقونات Heroicons -->
+    <div class="relative w-full md:w-1/2">
+      <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+           class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+
+      <input type="text"
+             [value]="searchQuery()"
+             (input)="onSearch($event)"
+             placeholder="ابحث في عنوان المهمة أو وصفها..."
+             class="w-full pr-10 pl-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+
+      @if (searchQuery()) {
+        <button (click)="searchQuery.set('')"
+                title="مسح البحث"
+                class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 p-1 rounded-lg transition-colors">
+          <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      }
+    </div>
+
+    <!-- أزرار الفلترة بالحالة مع أيقونات Heroicons -->
+    <div class="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl w-full md:w-auto justify-center">
+      <button (click)="getTask('all')"
+              [class]="filterStatus() === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'"
+              class="flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all duration-200">
+        <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 0 1 0 3.75H5.625a1.875 1.875 0 0 1 0-3.75Z" />
+        </svg>
+        <span>الكل ({{ taskService.tasks().length }})</span>
+      </button>
+
+      <button (click)="getTask('completed')"
+              [class]="filterStatus() === 'completed' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'"
+              class="flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all duration-200">
+        <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>المكتملة ({{ taskService.completedtasks().length }})</span>
+      </button>
+
+      <button (click)="getTask('active')"
+              [class]="filterStatus() === 'active' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200'"
+              class="flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg transition-all duration-200">
+        <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span>النشطة ({{ taskService.activetasks().length }})</span>
+      </button>
+    </div>
+
   </div>
 
+  <!-- شبكة عرض المهام -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-    <!-- 👈 الـ Loop الذكي لتكرار المهام السبعة بناءً على الـ id -->
-     @if (!filtertasks()) {
-      <span class="no-tasks">لا توجد أي مهام حالياً، اضغط على إضافة مهمة لبدء يومك! 🥳</span>
-     }
-    @for (task of filtertasks(); track task.id) {
-      <!-- الكارد يكتسب كلاس completed ديناميكياً إذا كانت المهمة مكتملة -->
-      <div [class]="task.completed ? 'border-t-emerald-500 bg-slate-50' :
-           'border-t-amber-500 bg-white'"
+    @for (task of filteredTasks(); track task.id) {
+      <div [class]="task.completed ? 'border-t-emerald-500 bg-slate-50' : 'border-t-amber-500 bg-white'"
            [routerLink]="['/task', task.id]"
-           class="border border-slate-200 border-t-4 rounded-2xl p-6 flex flex-col
-            justify-between cursor-pointer
-            shadow-sm hover:-translate-y-1.5 hover:shadow-md transition-all duration-300">
+           class="border border-slate-200 border-t-4 rounded-2xl p-6 flex flex-col justify-between cursor-pointer shadow-sm hover:-translate-y-1.5 hover:shadow-md transition-all duration-300">
+
         <div class="flex-grow">
           <h3 [class.line-through]="task.completed" [class.text-slate-400]="task.completed"
               class="text-lg font-bold text-slate-800 mb-2 transition-all duration-300">{{ task.title }}</h3>
           <p class="text-sm text-slate-600 leading-relaxed">{{ task.description }}</p>
           <button (click)="deleteTask(task.id); $event.stopPropagation()"
-                  class="mt-4 px-3 py-1.5 bg-rose-50 text-rose-600 text-xs font-bold rounded-md
-                  border border-rose-100 hover:bg-rose-600 hover:text-white transition-all duration-200">حذف</button>
+                  class="mt-4 px-3 py-1.5 bg-rose-50 text-rose-600 text-xs font-bold rounded-md border border-rose-100 hover:bg-rose-600 hover:text-white transition-all duration-200">
+            حذف
+          </button>
         </div>
 
         <div class="mt-5 pt-3 border-t border-dashed border-slate-100 flex justify-between items-center">
@@ -63,9 +106,15 @@
       </div>
 
     } @empty {
-      <!-- تظهر هذه الرسالة تلقائياً لو كانت مصفوفة المهام فارغة -->
-      <div class="no-tasks">لا توجد أي مهام حالياً، اضغط على إضافة مهمة لبدء يومك! 🥳</div>
+      <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500 font-medium">
+        @if (searchQuery()) {
+          لا توجد مهام تطابق كلمة البحث "{{ searchQuery() }}" 🔍
+        } @else {
+          لا توجد أي مهام حالياً، اضغط على إضافة مهمة لبدء يومك! 🥳
+        }
+      </div>
     }
   </div>
+
 </div>
 

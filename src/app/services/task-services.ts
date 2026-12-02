@@ -172,6 +172,17 @@ constructor() {
     // حفظهم فوراً في المتصفح ليكونوا خط الدفاع القادم
   }
 
+
+  updateTask(id:number , updatedTitle:string , updatedDescription:string){
+    this.taskList.update(tasks =>
+      tasks.map(task =>
+        task.id == id ?{...task, title: updatedTitle, description: updatedDescription } :task
+
+      )
+    )
+    this.saveTasksLocal(); // تحديث المتصفح فوراً لحفظ التعديلات
+  }
+
   completedtasks = computed(() => this.taskList().filter(task => task.completed));
   activetasks = computed(() => this.taskList().filter(task => !task.completed));
 
